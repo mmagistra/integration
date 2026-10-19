@@ -53,7 +53,7 @@
     {
       "parameters": {
         "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/cms/spares' }}",
-        "authentication": "genericCredentialType",
+        "authentication": "none",
         "genericAuthType": "httpBasicAuth",
         "options": {
           "pagination": {
@@ -76,6 +76,15 @@
               "requestInterval": 100
             }
           }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Basic {{ Buffer.from($env.STUDENT_USERNAME + ':' + $env.STUDENT_PASSWORD).toString('base64') }}"
+            }
+          ]
         }
       },
       "id": "10000000-0000-0000-0000-000000000004",
@@ -85,13 +94,7 @@
       "position": [
         560,
         300
-      ],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "cms_basic_auth",
-          "name": "CMS Basic Auth"
-        }
-      }
+      ]
     },
     {
       "parameters": {
