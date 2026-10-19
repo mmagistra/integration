@@ -127,8 +127,8 @@
       ],
       "credentials": {
         "postgres": {
-          "id": "postgres_catalog_db",
-          "name": "Catalog Database"
+          "id": "mRQqn2vj7LFc0Hlz",
+          "name": "Postgres account"
         }
       }
     },
@@ -148,8 +148,8 @@
       ],
       "credentials": {
         "postgres": {
-          "id": "postgres_catalog_db",
-          "name": "Catalog Database"
+          "id": "mRQqn2vj7LFc0Hlz",
+          "name": "Postgres account"
         }
       }
     },
