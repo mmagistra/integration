@@ -1,0 +1,370 @@
+{
+  "name": "Синхронизация CMS, БД каталога и Report API",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "10000000-0000-0000-0000-000000000001",
+      "name": "Ручной запуск",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "10000000-0000-0000-0000-000000000002",
+      "name": "Запуск по расписанию",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/auth/token' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ username: $env.STUDENT_USERNAME, password: $env.STUDENT_PASSWORD }) }}",
+        "options": {}
+      },
+      "id": "10000000-0000-0000-0000-000000000003",
+      "name": "Получение токена",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/cms/spares' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount }}"
+                  },
+                  {
+                    "name": "size",
+                    "value": "10"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "responseIsEmpty",
+              "limitPagesFetched": true,
+              "maxRequests": 500,
+              "requestInterval": 100
+            }
+          }
+        }
+      },
+      "id": "10000000-0000-0000-0000-000000000004",
+      "name": "Загрузка деталей из CMS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        300
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "cms_basic_auth",
+          "name": "CMS Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(r => r.spareCode);\nreturn [{ json: { items, count: items.length } }];"
+      },
+      "id": "10000000-0000-0000-0000-000000000005",
+      "name": "Подготовка пакета данных",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(\n    \"spareCode\" text,\n    \"spareName\" text,\n    \"spareDescription\" text,\n    \"spareType\" text,\n    \"spareStatus\" text,\n    \"price\" numeric,\n    \"quantity\" integer,\n    \"updatedAt\" text\n  )\n),\nupserted AS (\n  INSERT INTO spares_catalog (\n    spare_code, name, description, part_type, status, price, quantity, cms_updated_at, is_active, last_updated_at\n  )\n  SELECT\n    \"spareCode\", \"spareName\", \"spareDescription\", \"spareType\", \"spareStatus\", \"price\", \"quantity\", \"updatedAt\", TRUE, NOW()\n  FROM incoming\n  ON CONFLICT (spare_code) DO UPDATE SET\n    name = EXCLUDED.name,\n    description = EXCLUDED.description,\n    part_type = EXCLUDED.part_type,\n    status = EXCLUDED.status,\n    price = EXCLUDED.price,\n    quantity = EXCLUDED.quantity,\n    cms_updated_at = EXCLUDED.cms_updated_at,\n    is_active = TRUE,\n    last_updated_at = NOW(),\n    archived_at = NULL\n  RETURNING spare_code\n),\narchived AS (\n  UPDATE spares_catalog\n  SET is_active = FALSE, archived_at = NOW()\n  WHERE is_active = TRUE\n    AND spare_code NOT IN (SELECT \"spareCode\" FROM incoming)\n  RETURNING spare_code\n)\nSELECT\n  (SELECT COUNT(*) FROM upserted) AS upserted_count,\n  (SELECT COUNT(*) FROM archived) AS archived_count;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($('Подготовка пакета данных').first().json.items) }}"
+        }
+      },
+      "id": "10000000-0000-0000-0000-000000000006",
+      "name": "Синхронизация с БД",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1000,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "postgres_catalog_db",
+          "name": "Catalog Database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM v_active_spares_report;",
+        "options": {}
+      },
+      "id": "10000000-0000-0000-0000-000000000007",
+      "name": "Выборка актуальных деталей",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1220,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "postgres_catalog_db",
+          "name": "Catalog Database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(r => r.spare_code);\nconst escape = val => {\n  if (val === null || val === undefined) return '';\n  const s = String(val);\n  return /[;\"\\r\\n]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s;\n};\n\nconst rows = items.map(r => [\n  escape(r.spare_code),\n  escape(r.name),\n  escape(r.description),\n  escape(r.part_type),\n  escape(r.status),\n  escape(r.price),\n  escape(r.quantity),\n  escape(r.cms_updated_at)\n].join(';'));\n\nreturn [{ json: { total: items.length, csv: rows.join('\\n') } }];"
+      },
+      "id": "10000000-0000-0000-0000-000000000008",
+      "name": "Формирование строк CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "csv",
+        "options": {
+          "addBOM": false,
+          "encoding": "utf8",
+          "fileName": "spares_report.csv"
+        }
+      },
+      "id": "10000000-0000-0000-0000-000000000009",
+      "name": "Конвертация в файл CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/report/csv' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "text/csv; charset=utf-8"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Получение токена').first().json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "10000000-0000-0000-0000-000000000010",
+      "name": "Отправка CSV в Report API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/students/' + ($env.STUDENT_ID || '25') + '/results' }}",
+        "options": {}
+      },
+      "id": "10000000-0000-0000-0000-000000000011",
+      "name": "Проверка оценки в системе",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nreturn [{\n  json: {\n    studentId: res.studentId,\n    score: res.result,\n    details: res.lastSyncMessage,\n    syncTime: res.lastSyncAt,\n    status: 'COMPLETED'\n  }\n}];"
+      },
+      "id": "10000000-0000-0000-0000-000000000012",
+      "name": "Итог выполнения",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Ручной запуск": {
+      "main": [
+        [
+          {
+            "node": "Получение токена",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запуск по расписанию": {
+      "main": [
+        [
+          {
+            "node": "Получение токена",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Получение токена": {
+      "main": [
+        [
+          {
+            "node": "Загрузка деталей из CMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Загрузка деталей из CMS": {
+      "main": [
+        [
+          {
+            "node": "Подготовка пакета данных",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подготовка пакета данных": {
+      "main": [
+        [
+          {
+            "node": "Синхронизация с БД",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Синхронизация с БД": {
+      "main": [
+        [
+          {
+            "node": "Выборка актуальных деталей",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Выборка актуальных деталей": {
+      "main": [
+        [
+          {
+            "node": "Формирование строк CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Формирование строк CSV": {
+      "main": [
+        [
+          {
+            "node": "Конвертация в файл CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Конвертация в файл CSV": {
+      "main": [
+        [
+          {
+            "node": "Отправка CSV в Report API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отправка CSV в Report API": {
+      "main": [
+        [
+          {
+            "node": "Проверка оценки в системе",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверка оценки в системе": {
+      "main": [
+        [
+          {
+            "node": "Итог выполнения",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
