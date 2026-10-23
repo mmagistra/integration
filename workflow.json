@@ -81,7 +81,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Basic {{ btoa($env.STUDENT_USERNAME + ':' + $env.STUDENT_PASSWORD) }}"
+              "value": "Basic c3R1ZGVudDI1OmEqbVcuMFhNbGM2dA=="
             }
           ]
         }
