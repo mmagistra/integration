@@ -54,7 +54,6 @@
       "parameters": {
         "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/cms/spares' }}",
         "authentication": "none",
-        "genericAuthType": "httpBasicAuth",
         "options": {
           "pagination": {
             "pagination": {
@@ -82,7 +81,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Basic {{ Buffer.from($env.STUDENT_USERNAME + ':' + $env.STUDENT_PASSWORD).toString('base64') }}"
+              "value": "=Basic {{ btoa($env.STUDENT_USERNAME + ':' + $env.STUDENT_PASSWORD) }}"
             }
           ]
         }
