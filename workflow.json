@@ -1,5 +1,5 @@
 {
-  "name": "Синхронизация CMS, БД каталога и Report API",
+  "name": "Integration Sync",
   "nodes": [
     {
       "parameters": {},
@@ -35,7 +35,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/auth/token' }}",
+        "url": "={{ ($env.API_BASE_URL || 'http://92.255.174.57:8080') + '/auth/token' }}",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ username: $env.STUDENT_USERNAME, password: $env.STUDENT_PASSWORD }) }}",
@@ -52,7 +52,7 @@
     },
     {
       "parameters": {
-        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/cms/spares' }}",
+        "url": "={{ ($env.API_BASE_URL || 'http://92.255.174.57:8080') + '/cms/spares' }}",
         "authentication": "none",
         "options": {
           "pagination": {
@@ -126,7 +126,6 @@
       ],
       "credentials": {
         "postgres": {
-          "id": "mRQqn2vj7LFc0Hlz",
           "name": "Postgres account"
         }
       }
@@ -147,7 +146,6 @@
       ],
       "credentials": {
         "postgres": {
-          "id": "mRQqn2vj7LFc0Hlz",
           "name": "Postgres account"
         }
       }
@@ -187,7 +185,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/report/csv' }}",
+        "url": "={{ ($env.API_BASE_URL || 'http://92.255.174.57:8080') + '/report/csv' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -217,7 +215,7 @@
     },
     {
       "parameters": {
-        "url": "={{ ($env.API_BASE_URL || 'http://77.67.89.207:8080') + '/students/' + ($env.STUDENT_ID || '25') + '/results' }}",
+        "url": "={{ ($env.API_BASE_URL || 'http://92.255.174.57:8080') + '/students/' + ($env.STUDENT_ID || '25') + '/results' }}",
         "options": {}
       },
       "id": "10000000-0000-0000-0000-000000000011",

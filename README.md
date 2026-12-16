@@ -3,7 +3,7 @@
 Проект интеграционного сервиса для курсовой работы по дисциплине «Интеграция систем».
 Решение реализовано на базе платформы **n8n** и реляционной СУБД **PostgreSQL**.
 
-Спецификация API сервисов: `http://77.67.89.207:8080/swagger-ui/index.html`
+Спецификация API сервисов: `http://92.255.174.57:8080/swagger-ui/index.html`
 
 ---
 
@@ -89,7 +89,7 @@ N8N_ENCRYPTION_KEY=your_encryption_key
 STUDENT_ID=25
 STUDENT_USERNAME=student25
 STUDENT_PASSWORD=your_api_password
-API_BASE_URL=http://77.67.89.207:8080
+API_BASE_URL=http://92.255.174.57:8080
 ```
 
 ### 2. Запуск контейнеров
@@ -108,16 +108,15 @@ docker compose up -d
 2. Завершите первичную регистрацию пользователя (при первом входе).
 3. В левом меню перейдите в **Workflows** -> **Import from File** и выберите `workflow.json`.
 4. В разделе **Credentials** добавьте учетные данные:
-   - **Postgres** (имя: `Catalog Database`):
+   - **Postgres** (имя: `Postgres account` — это имя должно совпадать с именем, зашитым в `workflow.json`):
      - Host: `postgres`
-     - Database: значение `POSTGRES_DB` из `.env` (`integration_db`)
-     - User: значение `POSTGRES_USER` из `.env` (`integration_user`)
+     - Database: значение `POSTGRES_DB` из `.env`
+     - User: значение `POSTGRES_USER` из `.env`
      - Password: значение `POSTGRES_PASSWORD` из `.env`
      - Port: `5432`
      - SSL: `disable`
-   - **HTTP Basic Auth** (имя: `CMS Basic Auth`):
-     - User: ваш логин студента (`student25`)
-     - Password: ваш пароль от API
+   
+   Если имя созданного credential отличается от `Postgres account`, откройте `workflow.json` и замените имя в блоках `Синхронизация с БД` и `Выборка актуальных деталей`.
 5. Активируйте Workflow тумблером в правом верхнем углу (для автоматического запуска раз в 6 часов) или выполните ручной запуск по кнопке **Test workflow**.
 
 ---
@@ -126,5 +125,5 @@ docker compose up -d
 
 Проверить текущий статус синхронизации и оценку можно прямым запросом:
 ```bash
-curl -X GET http://77.67.89.207:8080/students/25/results
+curl -X GET http://92.255.174.57:8080/students/25/results
 ```
