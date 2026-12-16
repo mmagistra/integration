@@ -117,7 +117,23 @@ docker compose up -d
      - SSL: `disable`
    
    Если имя созданного credential отличается от `Postgres account`, откройте `workflow.json` и замените имя в блоках `Синхронизация с БД` и `Выборка актуальных деталей`.
-5. Активируйте Workflow тумблером в правом верхнем углу (для автоматического запуска раз в 6 часов) или выполните ручной запуск по кнопке **Test workflow**.
+4. В разделе **Credentials** добавьте учетные данные:
+   - **Postgres** (имя: `Postgres account` — это имя должно совпадать с именем, зашитым в `workflow.json`):
+     - Host: `postgres`
+     - Database: значение `POSTGRES_DB` из `.env`
+     - User: значение `POSTGRES_USER` из `.env`
+     - Password: значение `POSTGRES_PASSWORD` из `.env`
+     - Port: `5432`
+     - SSL: `disable`
+   
+   Если имя созданного credential отличается от `Postgres account`, откройте `workflow.json` и замените имя в блоках `Синхронизация с БД` и `Выборка актуальных деталей`.
+5. В разделе **Credentials** добавьте учетные данные:
+   - **Basic Auth** (имя: `CMS Basic Auth` — это имя должно совпадать с именем, зашитым в `workflow.json`):
+     - User: значение `STUDENT_USERNAME` из `.env`
+     - Password: значение `STUDENT_PASSWORD` из `.env`
+   
+   Если имя созданного credential отличается от `CMS Basic Auth`, откройте `workflow.json` и замените имя в блоке `Загрузка деталей из CMS`.
+6. Активируйте Workflow тумблером в правом верхнем углу (для автоматического запуска раз в 6 часов) или выполните ручной запуск по кнопке **Test workflow**.
 
 ---
 
