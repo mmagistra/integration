@@ -53,7 +53,7 @@
     {
       "parameters": {
         "url": "={{ ($env.API_BASE_URL || 'http://92.255.174.57:8080') + '/cms/spares' }}",
-        "authentication": "none",
+        "authentication": "genericCredentialType",
         "options": {
           "pagination": {
             "pagination": {
@@ -76,15 +76,8 @@
             }
           }
         },
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic c3R1ZGVudDI1OmEqbVcuMFhNbGM2dA=="
-            }
-          ]
-        }
+        "sendHeaders": false,
+        "genericAuthType": "httpBasicAuth"
       },
       "id": "10000000-0000-0000-0000-000000000004",
       "name": "Загрузка деталей из CMS",
@@ -93,7 +86,12 @@
       "position": [
         560,
         300
-      ]
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "name": "CMS Basic Auth"
+        }
+      }
     },
     {
       "parameters": {
