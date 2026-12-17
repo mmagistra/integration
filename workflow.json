@@ -131,7 +131,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT * FROM v_active_spares_report;",
+        "query": "SELECT spare_code,\n    name,\n    COALESCE(description, '') AS description,\n    COALESCE(part_type, '') AS part_type,\n    COALESCE(status, '') AS status,\n    trim_scale(price)::text AS price,\n    quantity,\n    COALESCE(cms_updated_at, '') AS cms_updated_at\n   FROM spares_catalog\n   ORDER BY spare_code;",
         "options": {}
       },
       "id": "10000000-0000-0000-0000-000000000007",
